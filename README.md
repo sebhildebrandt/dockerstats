@@ -8,9 +8,15 @@ Simple [Docker][docker-url] info and stats library for [node.js][nodejs-url]
 [![Caretaker][caretaker-image]][caretaker-url]
 [![MIT license][license-img]][license-url]
 
-## New Version 2
+## New Version 3
 
-Version 2 just released with several security fixes, improvements and changes.
+### Breaking Changes Version 3
+
+| Function                     | Old (V2)                                                       | New (V3)                                                                 |
+| ---------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `dockerContainerProcesses()` | pidHost, ppid, pgid, nice, rss, vsz returned as strings        | returned as `number` (`null` if not available)                           |
+| `dockerContainerStats()`     | unknown containers / failed requests returned an object with zeros | unknown containers / failed requests are omitted from the result array; match results by `id`, not by array position |
+| `dockerContainerStats('*')`  | included all listed containers (e.g. paused, restarting)       | only containers with state `running`                                     |
 
 ### Breaking Changes Version 2
 
@@ -170,7 +176,7 @@ I also created a full blown system information library (including all docker sta
 |                                     | [0].labels          | object of labels (key-value pairs)                                                                            |
 |                                     | [0].ports           | array of ports                                                                                                |
 |                                     | [0].mounts          | array of mounts                                                                                               |
-| si.dockerContainerStats(ids, cb)    | [{...}]             | statistics for specific containers<br>container IDs: space or comma separated,<br>pass '*' for all containers |
+| si.dockerContainerStats(ids, cb)    | [{...}]             | statistics for specific containers<br>container IDs: space or comma separated,<br>pass '*' for all running containers |
 |                                     | [0].id              | Container ID                                                                                                  |
 |                                     | [0].memUsage        | memory usage in bytes                                                                                         |
 |                                     | [0].memLimit        | memory limit (max mem) in bytes                                                                               |
@@ -186,7 +192,7 @@ I also created a full blown system information library (including all docker sta
 |                                     | [0].memoryStats     | detailed memory stats                                                                                         |
 |                                     | [0].networks        | detailed network stats per interface                                                                          |
 | si.dockerContainerProcesses(id, cb) | [{...}]             | array of processes inside a container                                                                         |
-|                                     | [0].pid_host        | process ID (host)                                                                                             |
+|                                     | [0].pidHost         | process ID (host)                                                                                             |
 |                                     | [0].ppid            | parent process ID                                                                                             |
 |                                     | [0].pgid            | process group ID                                                                                              |
 |                                     | [0].user            | effective user name                                                                                           |
@@ -286,6 +292,7 @@ async function dockerContainerData() {
 
 | Version | Date       | Comment                                                                                            |
 | ------- | ---------- | -------------------------------------------------------------------------------------------------- |
+| 3.0.0   | 2026-11-28 | numeric process values, stats omit unavailable containers, `*` only running (breaking)            |
 | 2.6.0   | 2026-07-20 | `dockerContainers()` added status                                                                  |
 | 2.5.0   | 2026-07-16 | `dockerContainers()` added labels                                                                  |
 | 2.4.5   | 2026-07-16 | added tests                                                                                        |

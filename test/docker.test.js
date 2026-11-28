@@ -312,13 +312,50 @@ test("dockerContainerStats rejects non-string and traversal input", async () => 
 	);
 });
 
-test("dockerContainerStats returns defaults on daemon error message", async () => {
+test("dockerContainerStats drops containers on daemon error message", async () => {
 	responses.stats = { message: "No such container" };
-	const data = await dockerstats.dockerContainerStats("deadbeef1234");
+	assert.deepStrictEqual(
+		await dockerstats.dockerContainerStats("deadbeef1234"),
+		[],
+	);
+});
+
+test("dockerContainerStats drops containers on empty socket response", async () => {
+	responses.stats = {};
+	let cbData;
+	const data = await dockerstats.dockerContainerStats(
+		"deadbeef1234,abc",
+		(d) => {
+			cbData = d;
+		},
+	);
+	assert.deepStrictEqual(data, []);
+	assert.deepStrictEqual(cbData, []);
+});
+
+test("dockerContainerStats with * skips non-running containers", async () => {
+	const paused = containerListEntry();
+	paused.Id = "c".repeat(64);
+	paused.State = "paused";
+	responses.containers = [containerListEntry(), paused];
+	responses.stats = statsResponse();
+	await dockerstats.dockerContainerStats("*");
+	const statIds = calls
+		.filter((c) => c[0] === "getStats")
+		.map((c) => c[1]);
+	assert.deepStrictEqual(statIds, [CONTAINER_ID.substring(0, 12)]);
+});
+
+test("dockerAll keeps containers when stats are unavailable", async () => {
+	responses.containers = [containerListEntry()];
+	responses.stats = {};
+	const data = await dockerstats.dockerAll();
 	assert.strictEqual(data.length, 1);
 	assert.strictEqual(data[0].memUsage, 0);
 	assert.strictEqual(data[0].cpuPercent, 0);
 	assert.deepStrictEqual(data[0].netIO, { rx: 0, wx: 0 });
+	assert.deepStrictEqual(data[0].blockIO, { r: 0, w: 0 });
+	assert.deepStrictEqual(data[0].processes, []);
 });
 
 test("dockerContainerProcesses maps process titles to fields", async () => {
@@ -361,17 +398,29 @@ test("dockerContainerProcesses maps process titles to fields", async () => {
 	const data = await dockerstats.dockerContainerProcesses(CONTAINER_ID);
 	assert.strictEqual(data.length, 1);
 	const p = data[0];
-	assert.strictEqual(p.pidHost, "1");
-	assert.strictEqual(p.ppid, "0");
-	assert.strictEqual(p.pgid, "1");
-	assert.strictEqual(p.vsz, "1000");
+	assert.strictEqual(p.pidHost, 1);
+	assert.strictEqual(p.ppid, 0);
+	assert.strictEqual(p.pgid, 1);
+	assert.strictEqual(p.vsz, 1000);
 	assert.strictEqual(p.time, "00:00:01");
 	assert.strictEqual(p.elapsed, "01:00");
-	assert.strictEqual(p.nice, "0");
+	assert.strictEqual(p.nice, 0);
 	assert.strictEqual(p.user, "root");
 	assert.strictEqual(p.stat, "Ss");
-	assert.strictEqual(p.rss, "500");
+	assert.strictEqual(p.rss, 500);
 	assert.strictEqual(p.command, "node server.js");
+});
+
+test("dockerContainerProcesses returns null for missing or non-numeric values", async () => {
+	responses.processes = {
+		Titles: ["PID", "NI", "COMMAND"],
+		Processes: [["7", "-", "sh"]],
+	};
+	const [p] = await dockerstats.dockerContainerProcesses(CONTAINER_ID);
+	assert.strictEqual(p.pidHost, 7);
+	assert.strictEqual(p.nice, null);
+	assert.strictEqual(p.ppid, null);
+	assert.strictEqual(p.vsz, null);
 });
 
 test("dockerContainerProcesses handles invalid ids and empty responses", async () => {

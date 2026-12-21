@@ -556,6 +556,21 @@ test("dockerAll skips stats and processes for stopped containers", async () => {
 	);
 });
 
+test("dockerAll keeps stats and processes for paused containers", async () => {
+	const paused = containerListEntry();
+	paused.State = "paused";
+	responses.containers = [paused];
+	responses.containerInspect = containerInspectResponse();
+	responses.stats = statsResponse();
+	responses.processes = {
+		Titles: ["PID", "COMMAND"],
+		Processes: [["1", "sleep 1000"]],
+	};
+	const data = await dockerstats.dockerAll();
+	assert.strictEqual(data[0].memUsage, 100);
+	assert.strictEqual(data[0].processes.length, 1);
+});
+
 test("dockerAll resolves empty array without containers", async () => {
 	responses.containers = [];
 	assert.deepStrictEqual(await dockerstats.dockerAll(), []);

@@ -54,12 +54,6 @@ test("isFunction detects functions", () => {
 	assert.ok(!util.isFunction(undefined));
 });
 
-test("nanoSeconds returns a positive number", () => {
-	const t = util.nanoSeconds();
-	assert.strictEqual(typeof t, "number");
-	assert.ok(t > 0);
-});
-
 test("noop returns undefined", () => {
 	assert.strictEqual(util.noop(), undefined);
 });

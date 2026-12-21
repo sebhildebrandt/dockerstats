@@ -19,7 +19,9 @@ class FakeDockerSocket {
 	}
 	listContainers(all, cb) {
 		calls.push(["listContainers", all]);
-		cb(responses.containers);
+		try {
+			cb(responses.containers);
+		} catch {}
 	}
 	getStats(id, cb) {
 		calls.push(["getStats", id]);
@@ -35,7 +37,9 @@ class FakeDockerSocket {
 	}
 	listVolumes(cb) {
 		calls.push(["listVolumes"]);
-		cb(responses.volumes);
+		try {
+			cb(responses.volumes);
+		} catch {}
 	}
 }
 
@@ -486,6 +490,19 @@ test("dockerVolumes maps volume data", async () => {
 	assert.strictEqual(data[0].mountpoint, "/var/lib/docker/volumes/data");
 	assert.strictEqual(data[0].scope, "local");
 	assert.strictEqual(data[0].created, epoch("2024-01-01T00:00:00Z"));
+});
+
+test("callback that throws is invoked only once", { timeout: 2000 }, async () => {
+	responses.volumes = { Volumes: [{ Name: "v" }] };
+	responses.containers = { message: "error" };
+	let count = 0;
+	const throwing = () => {
+		count++;
+		throw new Error("user error");
+	};
+	await dockerstats.dockerVolumes(throwing);
+	await dockerstats.dockerContainers(false, throwing);
+	assert.strictEqual(count, 2);
 });
 
 test("dockerVolumes returns empty array when no volumes exist", async () => {

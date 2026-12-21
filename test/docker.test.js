@@ -540,6 +540,22 @@ test("dockerAll merges containers, stats and processes", async () => {
 	assert.deepStrictEqual(calls[0], ["listContainers", true]);
 });
 
+test("dockerAll skips stats and processes for stopped containers", async () => {
+	const exited = containerListEntry();
+	exited.State = "exited";
+	responses.containers = [exited];
+	responses.containerInspect = containerInspectResponse();
+	responses.stats = statsResponse();
+	const data = await dockerstats.dockerAll();
+	assert.strictEqual(data.length, 1);
+	assert.strictEqual(data[0].memUsage, 0);
+	assert.deepStrictEqual(data[0].processes, []);
+	assert.deepStrictEqual(
+		calls.filter((c) => c[0] === "getStats" || c[0] === "getProcesses"),
+		[],
+	);
+});
+
 test("dockerAll resolves empty array without containers", async () => {
 	responses.containers = [];
 	assert.deepStrictEqual(await dockerstats.dockerAll(), []);

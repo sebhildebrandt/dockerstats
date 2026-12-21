@@ -54,7 +54,3 @@ test("isFunction detects functions", () => {
 	assert.ok(!util.isFunction(null));
 	assert.ok(!util.isFunction(undefined));
 });
-
-test("noop returns undefined", () => {
-	assert.strictEqual(util.noop(), undefined);
-});

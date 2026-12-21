@@ -11,7 +11,7 @@ process.env.DOCKER_SOCKET_TIMEOUT = "250";
 
 const DockerSocket = require("../lib/dockerSocket");
 
-function startServer(onData) {
+function startServer(t, onData) {
 	fs.rmSync(SOCK, { force: true });
 	const sockets = new Set();
 	const server = net.createServer((conn) => {
@@ -21,7 +21,7 @@ function startServer(onData) {
 	});
 	return new Promise((resolve) => {
 		server.listen(SOCK, () => {
-			resolve(
+			t.after(
 				() =>
 					new Promise((done) => {
 						for (const s of sockets) {
@@ -30,6 +30,7 @@ function startServer(onData) {
 						server.close(done);
 					}),
 			);
+			resolve();
 		});
 	});
 }
@@ -41,74 +42,67 @@ function call(method, ...args) {
 	});
 }
 
-test("parses 2xx JSON response", async () => {
-	const stop = await startServer((conn) =>
+test("parses 2xx JSON response", async (t) => {
+	await startServer(t, (conn) =>
 		conn.end(
 			'HTTP/1.0 200 OK\r\nContent-Type: application/json\r\n\r\n{"ServerVersion":"29.0"}',
 		),
 	);
 	const data = await call("getInfo");
 	assert.deepStrictEqual(data, { ServerVersion: "29.0" });
-	await stop();
 });
 
-test("decodes multi-byte characters split across chunks", async () => {
+test("decodes multi-byte characters split across chunks", async (t) => {
 	const body = Buffer.from('{"Name":"\u00fcber"}');
 	const split = body.indexOf(0xc3) + 1;
-	const stop = await startServer((conn) => {
+	await startServer(t, (conn) => {
 		conn.write(Buffer.concat([Buffer.from("HTTP/1.0 200 OK\r\n\r\n"), body.subarray(0, split)]));
 		setTimeout(() => conn.end(body.subarray(split)), 20);
 	});
 	const data = await call("getInfo");
 	assert.deepStrictEqual(data, { Name: "\u00fcber" });
-	await stop();
 });
 
-test("sends expected request path", async () => {
+test("sends expected request path", async (t) => {
 	let request = "";
-	const stop = await startServer((conn, chunk) => {
+	await startServer(t, (conn, chunk) => {
 		request = chunk;
 		conn.end("HTTP/1.0 200 OK\r\n\r\n{}");
 	});
 	await call("getStats", "abc123");
 	assert.ok(request.startsWith("GET http:/containers/abc123/stats?stream=0"));
-	await stop();
 });
 
-test("returns empty object on non-2xx status", async () => {
-	const stop = await startServer((conn) =>
+test("returns empty object on non-2xx status", async (t) => {
+	await startServer(t, (conn) =>
 		conn.end(
 			'HTTP/1.0 404 Not Found\r\n\r\n{"message":"No such container"}',
 		),
 	);
 	const data = await call("getInspect", "nope");
 	assert.deepStrictEqual(data, {});
-	await stop();
 });
 
-test("returns empty object on invalid JSON", async () => {
-	const stop = await startServer((conn) =>
+test("returns empty object on invalid JSON", async (t) => {
+	await startServer(t, (conn) =>
 		conn.end("HTTP/1.0 200 OK\r\n\r\nnot-json"),
 	);
 	const data = await call("listVolumes");
 	assert.deepStrictEqual(data, {});
-	await stop();
 });
 
-test("returns empty object on malformed response without header separator", async () => {
-	const stop = await startServer((conn) => conn.end("garbage"));
+test("returns empty object on malformed response without header separator", async (t) => {
+	await startServer(t, (conn) => conn.end("garbage"));
 	const data = await call("getInfo");
 	assert.deepStrictEqual(data, {});
-	await stop();
 });
 
-test("times out when the daemon does not respond", async () => {
-	const stop = await startServer(() => {});
+test("times out when the daemon does not respond", async (t) => {
+	await startServer(t, () => {});
 	const t0 = Date.now();
 	const data = await call("getInfo");
 	assert.deepStrictEqual(data, {});
 	assert.ok(Date.now() - t0 < 5000);
-	await stop();
 });
 
 test("returns empty object when the socket does not exist", async () => {
@@ -117,8 +111,8 @@ test("returns empty object when the socket does not exist", async () => {
 	assert.deepStrictEqual(data, {});
 });
 
-test("invokes the callback exactly once on abrupt close", async () => {
-	const stop = await startServer((conn) => {
+test("invokes the callback exactly once on abrupt close", async (t) => {
+	await startServer(t, (conn) => {
 		conn.write("HTTP/1.0 200 OK\r\n\r\n{}");
 		conn.destroy();
 	});
@@ -130,7 +124,6 @@ test("invokes the callback exactly once on abrupt close", async () => {
 		});
 	});
 	assert.strictEqual(count, 1);
-	await stop();
 });
 
 test("id-based methods short-circuit on empty id", async () => {

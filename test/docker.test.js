@@ -300,6 +300,35 @@ test("dockerContainerStats with * resolves all running containers", async () => 
 	assert.deepStrictEqual(statIds, [CONTAINER_ID.substring(0, 12)]);
 });
 
+test("dockerContainerStats with * uses plain list without inspecting stopped containers", async () => {
+	const paused = containerListEntry();
+	paused.Id = "c".repeat(64);
+	paused.State = "paused";
+	responses.containers = [containerListEntry(), paused];
+	responses.stats = statsResponse();
+	await dockerstats.dockerContainerStats("*");
+	assert.deepStrictEqual(
+		calls.filter((c) => c[0] === "listContainers"),
+		[["listContainers", false]],
+	);
+	assert.deepStrictEqual(
+		calls.filter((c) => c[0] === "getInspect").map((c) => c[1]),
+		[CONTAINER_ID.substring(0, 12)],
+	);
+});
+
+test("dockerContainers skips containers with failed inspect", async () => {
+	responses.containers = [containerListEntry()];
+	responses.containerInspect = {};
+	assert.deepStrictEqual(await dockerstats.dockerContainers(), []);
+});
+
+test("dockerImages skips images with failed inspect", async () => {
+	responses.images = [{ Id: IMAGE_ID }];
+	responses.imageInspect = {};
+	assert.deepStrictEqual(await dockerstats.dockerImages(), []);
+});
+
 test("dockerContainerStats rejects non-string and traversal input", async () => {
 	assert.deepStrictEqual(await dockerstats.dockerContainerStats(42), []);
 	assert.deepStrictEqual(
@@ -348,6 +377,7 @@ test("dockerContainerStats with * skips non-running containers", async () => {
 
 test("dockerAll keeps containers when stats are unavailable", async () => {
 	responses.containers = [containerListEntry()];
+	responses.containerInspect = containerInspectResponse();
 	responses.stats = {};
 	const data = await dockerstats.dockerAll();
 	assert.strictEqual(data.length, 1);

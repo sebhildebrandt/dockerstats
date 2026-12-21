@@ -292,6 +292,7 @@ async function dockerContainerData() {
 
 | Version | Date       | Comment                                                                                            |
 | ------- | ---------- | -------------------------------------------------------------------------------------------------- |
+| 3.0.1   | 2026-12-22 | `*` fewer API calls, failed inspects skipped, fixed multi-byte chars at chunk boundaries           |
 | 3.0.0   | 2026-11-28 | numeric process values, stats omit unavailable containers, `*` only running (breaking)            |
 | 2.6.0   | 2026-07-20 | `dockerContainers()` added status                                                                  |
 | 2.5.0   | 2026-07-16 | `dockerContainers()` added labels                                                                  |

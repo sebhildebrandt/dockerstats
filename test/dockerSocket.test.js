@@ -52,6 +52,18 @@ test("parses 2xx JSON response", async () => {
 	await stop();
 });
 
+test("decodes multi-byte characters split across chunks", async () => {
+	const body = Buffer.from('{"Name":"\u00fcber"}');
+	const split = body.indexOf(0xc3) + 1;
+	const stop = await startServer((conn) => {
+		conn.write(Buffer.concat([Buffer.from("HTTP/1.0 200 OK\r\n\r\n"), body.subarray(0, split)]));
+		setTimeout(() => conn.end(body.subarray(split)), 20);
+	});
+	const data = await call("getInfo");
+	assert.deepStrictEqual(data, { Name: "\u00fcber" });
+	await stop();
+});
+
 test("sends expected request path", async () => {
 	let request = "";
 	const stop = await startServer((conn, chunk) => {

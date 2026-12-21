@@ -258,6 +258,15 @@ test("dockerContainers passes all flag and callback-only style", async () => {
 	assert.deepStrictEqual(calls[0], ["listContainers", true]);
 });
 
+test("dockerContainers accepts an async callback as only argument", async () => {
+	responses.containers = [];
+	const viaCallback = new Promise((resolve) => {
+		dockerstats.dockerContainers(async (d) => resolve(d));
+	});
+	assert.deepStrictEqual(await viaCallback, []);
+	assert.deepStrictEqual(calls[0], ["listContainers", false]);
+});
+
 test("dockerContainers returns empty array on non-array response", async () => {
 	responses.containers = { message: "error" };
 	assert.deepStrictEqual(await dockerstats.dockerContainers(), []);

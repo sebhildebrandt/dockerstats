@@ -48,6 +48,7 @@ test("sanitizeImageID strips disallowed characters and rejects traversal", () =>
 
 test("isFunction detects functions", () => {
 	assert.ok(util.isFunction(function () {}));
+	assert.ok(util.isFunction(async () => {}));
 	assert.ok(!util.isFunction("string"));
 	assert.ok(!util.isFunction({}));
 	assert.ok(!util.isFunction(null));

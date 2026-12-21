@@ -214,7 +214,7 @@ I also created a full blown system information library (including all docker sta
 |                                     | [0].options         | options                                                                                                       |
 |                                     | [0].scope           | scope                                                                                                         |
 |                                     | [0].created         | created at                                                                                                    |
-| si.dockerAll(cb)                    | {...}               | list of all containers including their stats<br>and processes in one single array                             |
+| si.dockerAll(cb)                    | {...}               | list of all containers including their stats<br>and processes in one single array<br>(stats 0 and no processes for containers<br>that are neither running nor paused) |
 
 ### cb: Asynchronous Function Calls (callback)
 
@@ -292,7 +292,7 @@ async function dockerContainerData() {
 
 | Version | Date       | Comment                                                                                            |
 | ------- | ---------- | -------------------------------------------------------------------------------------------------- |
-| 3.0.1   | 2026-12-22 | `*` fewer API calls, failed inspects skipped, fixed multi-byte chars at chunk boundaries           |
+| 3.0.1   | 2026-12-22 | fixed windows `cpuPercent`, `*` fewer API calls, failed inspects skipped, `dockerAll()` stats only for running/paused, async callbacks, node >=10 compat, multi-byte chars fix |
 | 3.0.0   | 2026-11-28 | numeric process values, stats omit unavailable containers, `*` only running (breaking)            |
 | 2.6.0   | 2026-07-20 | `dockerContainers()` added status                                                                  |
 | 2.5.0   | 2026-07-16 | `dockerContainers()` added labels                                                                  |

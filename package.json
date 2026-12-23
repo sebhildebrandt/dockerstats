@@ -8,7 +8,9 @@
   "main": "./lib/index.js",
   "types": "./lib/index.d.ts",
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "preversion": "npm test",
+    "postversion": "git push --atomic --follow-tags"
   },
   "keywords": [
     "docker",

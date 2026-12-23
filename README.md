@@ -292,6 +292,7 @@ async function dockerContainerData() {
 
 | Version | Date       | Comment                                                                                            |
 | ------- | ---------- | -------------------------------------------------------------------------------------------------- |
+| 3.0.2   | 2026-12-23 | automated release via GitHub Actions, npm trusted publishing                                       |
 | 3.0.1   | 2026-12-22 | fixed windows `cpuPercent`, `*` fewer API calls, failed inspects skipped, `dockerAll()` stats only for running/paused, async callbacks, node >=10 compat, multi-byte chars fix |
 | 3.0.0   | 2026-11-28 | numeric process values, stats omit unavailable containers, `*` only running (breaking)            |
 | 2.6.0   | 2026-07-20 | `dockerContainers()` added status                                                                  |
